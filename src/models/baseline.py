@@ -8,6 +8,8 @@ import mlflow
 import numpy as np
 import pandas as pd
 
+from src.models.metrics import mape
+
 from src.db import engine
 
 TEST_DAYS = 120
@@ -31,12 +33,13 @@ forecasts = {
 mlflow.set_tracking_uri("sqlite:///mlflow.db")
 mlflow.set_experiment("dam_baselines")
 
-print(f"\n{'forecast':<28}{'MAE':>8}{'RMSE':>8}")
+print(f"\n{'forecast':<28}{'MAE':>8}{'RMSE':>8}{'MAPE %':>9}")
 for name, forecast in forecasts.items():
     error = test["mcp_rs_mwh"] - forecast
     mae = error.abs().mean()
     rmse = np.sqrt((error ** 2).mean())
-    print(f"{name:<28}{mae:>8.0f}{rmse:>8.0f}")
+    mape_value = mape(test["mcp_rs_mwh"], forecast)
+    print(f"{name:<28}{mae:>8.0f}{rmse:>8.0f}{mape_value:>9.1f}")
 
     with mlflow.start_run(run_name=name):
         mlflow.set_tag("stage", "baseline")
@@ -44,3 +47,4 @@ for name, forecast in forecasts.items():
         mlflow.log_param("test_start", str(test_start.date()))
         mlflow.log_metric("mae", mae)
         mlflow.log_metric("rmse", rmse)
+        mlflow.log_metric("mape", mape_value)
