@@ -1,0 +1,5 @@
+outs:
+- md5: 49034ef6fae4b53469bfa90237dc0657
+  size: 8365069
+  hash: md5
+  path: IEX_DAM_Master.csv
