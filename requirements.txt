@@ -2,3 +2,5 @@ pandas
 lxml
 requests
 sqlalchemy pymysql
+streamlit
+optuna

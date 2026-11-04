@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root { height: 100%; }
+body { @apply bg-bg text-ink font-sans antialiased; font-variant-numeric: tabular-nums; }
+* { scrollbar-width: thin; scrollbar-color: #1F2F4A transparent; }
+input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.7); }
+select option { background: #0F1A2E; color: #E8EEF8; }
+.recharts-text { fill: #8EA0BB; font-size: 11px; }
+.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line { stroke: #1F2F4A; }
+.recharts-legend-item-text { color: #8EA0BB !important; }
+@media print { aside, .no-print { display: none !important; } body { background: white; color: black; } }
