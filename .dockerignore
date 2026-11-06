@@ -1,0 +1,15 @@
+.venv
+.git
+.github
+node_modules
+frontend
+data
+models
+mlruns
+mlflow.db
+eda_outputs
+tests
+__pycache__
+*.pyc
+.env
+.env.docker

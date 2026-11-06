@@ -1,0 +1,37 @@
+# Start everything:   docker compose up --build
+#   Website : http://localhost:5173
+#   API docs: http://localhost:8000/docs
+#
+# MySQL is NOT started here: the containers connect to the MySQL already running on your laptop
+# (it holds your data). The address for that comes from .env.docker (see README_DOCKER.md).
+
+services:
+  backend:
+    build: .
+    container_name: power-api
+    env_file: .env.docker
+    environment:
+      MLFLOW_TRACKING_URI: sqlite:////app/mlflow.db
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data            # rolling_compare.csv, forecasts
+      - ./models:/app/models        # best_daily.joblib
+      - ./mlflow.db:/app/mlflow.db  # MLflow history (read only by the API)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # lets the container reach MySQL on your laptop
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    container_name: power-web
+    ports:
+      - "5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped

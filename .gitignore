@@ -1,4 +1,6 @@
-data/
+# Data is managed by DVC (DVC adds its own ignore entries per file)
+data/processed/
+data/features/
 mlflow.db
 mlruns/
 .env
@@ -7,3 +9,18 @@ __pycache__/
 .venv/
 eda_outputs/
 /models/
+
+
+
+# keep these out of Git (add to your .gitignore if missing)
+/models/
+data/
+mlflow.db
+mlruns/
+.env
+__pycache__/
+.venv/
+node_modules/
+frontend/dist/
+.pytest_cache/
+.env.docker
