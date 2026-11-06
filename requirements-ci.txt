@@ -1,0 +1,16 @@
+# Minimum set the tests and the API need. Used by GitHub Actions so CI stays fast.
+# (If you keep one requirements.txt with everything, use that instead and delete this file.)
+fastapi
+uvicorn
+httpx
+pytest
+pandas
+numpy
+scikit-learn
+joblib
+mlflow
+sqlalchemy
+pymysql
+python-dotenv
+openpyxl
+lightgbm
