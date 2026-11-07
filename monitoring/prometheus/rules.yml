@@ -1,5 +1,4 @@
-# Alert rules. They show up at http://localhost:9090/alerts and on the Grafana dashboard.
-# (No email or Slack is wired up: add Alertmanager later if you want notifications.)
+# Alert rules for the Power Price API. Alerts are visible in Prometheus; no notification receiver is configured.
 groups:
   - name: power-price
     rules:
@@ -8,21 +7,56 @@ groups:
         for: 1m
         labels: {severity: critical}
         annotations:
-          summary: "The forecasting API is not answering"
+          summary: "Prometheus cannot scrape the forecasting API"
 
-      - alert: ApiErrors
-        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) > 0
-        for: 5m
-        labels: {severity: warning}
+      - alert: ApiTargetMissing
+        expr: absent(up{job="power-api"})
+        for: 1m
+        labels: {severity: critical}
         annotations:
-          summary: "The API is returning server errors (5xx)"
+          summary: "The forecasting API target is missing from Prometheus"
 
-      - alert: ApiSlow
-        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 2
+      - alert: MonitoringSummaryMissing
+        expr: dam_monitoring_summary_present == 0 or absent(dam_monitoring_summary_present)
         for: 10m
         labels: {severity: warning}
         annotations:
-          summary: "95% of API requests take longer than 2 seconds"
+          summary: "The daily monitoring summary is missing or unreadable"
+
+      - alert: ModelFileMissing
+        expr: dam_model_present == 0 or absent(dam_model_present)
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "The saved model file is missing"
+
+      - alert: DataAgeMetricMissing
+        expr: dam_monitoring_summary_present == 1 unless dam_data_last_day_age_days
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "The monitoring summary has no valid newest-data date"
+
+      - alert: PipelineCheckMetricMissing
+        expr: dam_monitoring_summary_present == 1 unless dam_monitoring_last_check_age_hours
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "The monitoring summary has no valid last-check timestamp"
+
+      - alert: ApiErrors
+        expr: sum(rate(http_requests_total{status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "The API has returned more than 0.1 server errors per second for 5 minutes"
+
+      - alert: ApiSlow
+        expr: histogram_quantile(0.95, sum by (le, path) (rate(http_request_duration_seconds_bucket[5m]))) > 2
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "A route's 95th-percentile API latency exceeds 2 seconds"
 
       - alert: DataIsStale
         expr: dam_data_last_day_age_days > 3
