@@ -39,7 +39,7 @@ jobs:
           node-version: 20
 
       - name: Install packages
-        run: npm install
+        run: npm ci
 
       - name: Build website (also type-checks the TypeScript)
         run: npm run build

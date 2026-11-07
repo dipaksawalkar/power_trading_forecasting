@@ -39,6 +39,7 @@ for module in [dashboard, market, forecast, model, monitoring, mlflow_api, datas
 
 from backend.metrics import install_metrics  # noqa: E402
 install_metrics(app)
+
 @app.get("/", include_in_schema=False)
 def home():
     return RedirectResponse("/docs")
