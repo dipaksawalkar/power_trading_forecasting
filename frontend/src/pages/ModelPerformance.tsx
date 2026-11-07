@@ -4,6 +4,7 @@ import { Trophy } from "lucide-react";
 import { Async, Badge, Banner, Card, Kpi, PageHeader, Table } from "../components/ui";
 import { Chart, C, axis, grid, tooltipStyle } from "../components/chart";
 import { Field, FilterBar, Select } from "../components/controls";
+import LiveAccuracy from "../components/LiveAccuracy";
 import { qs, useApi } from "../api/client";
 import { Comparison, ModelMetrics } from "../api/types";
 import { inr, longDate, num, pct, shortDate } from "../lib/format";
@@ -106,6 +107,8 @@ export default function ModelPerformance() {
           </>
         )}
       </Async>
+
+      <LiveAccuracy />
     </>
   );
 }

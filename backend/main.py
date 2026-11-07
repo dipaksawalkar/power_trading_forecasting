@@ -14,8 +14,7 @@ logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"), format="%(asctime)s %(
 log = logging.getLogger("api")
 
 from backend.data import ApiError, PENDING_ITEMS, TEST_FILE, MODEL_FILE, engine, get_days, mlflow_client  # noqa: E402
-from backend.routers import dashboard, datasets, forecast, market, mlflow_api, model, trading  # noqa: E402
-
+from backend.routers import dashboard, datasets, forecast, market, mlflow_api, model, monitoring, trading  # noqa: E402
 app = FastAPI(title="Power price forecasting API", version="1.0",
               description="Forecasts of the IEX day-ahead market price from the trained model, with model metrics, MLflow runs, datasets and a buying simulator.")
 app.add_middleware(CORSMiddleware, allow_origins=os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000").split(","),
@@ -34,10 +33,12 @@ async def unexpected_error_handler(request: Request, error: Exception):
     return JSONResponse(status_code=500, content={"error": "Unexpected server error.", "hint": f"{error.__class__.__name__}. See the API log."})
 
 
-for module in [dashboard, market, forecast, model, mlflow_api, datasets, trading]:
-    app.include_router(module.router)
+for module in [dashboard, market, forecast, model, monitoring, mlflow_api, datasets, trading]:
+       app.include_router(module.router)
 
 
+from backend.metrics import install_metrics  # noqa: E402
+install_metrics(app)
 @app.get("/", include_in_schema=False)
 def home():
     return RedirectResponse("/docs")

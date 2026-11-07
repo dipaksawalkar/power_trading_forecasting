@@ -11,3 +11,4 @@ cryptography
 python-dotenv
 openpyxl
 lightgbm
+prometheus-client
