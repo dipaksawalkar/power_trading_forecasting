@@ -13,7 +13,7 @@ client = TestClient(app, raise_server_exceptions=False)
 
 
 def read_metrics():
-    """/metrics as {(name, frozenset(labels)): value}."""
+    """Return /metrics as {(name, frozenset(labels)): value}."""
     response = client.get("/metrics")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/plain")
     out = {}
@@ -42,6 +42,7 @@ def test_pipeline_gauges_come_from_the_summary_file(summary_file):
         "price_level": {"ratio": 0.68, "shifted": True}}))
     found = read_metrics()
     assert value(found, "dam_monitoring_summary_present") == 1
+    assert value(found, "dam_model_present") == 0
     assert value(found, "dam_live_mae") == 1100.0 and value(found, "dam_tested_mae") == 724.0
     assert value(found, "dam_live_error_ratio") == pytest.approx(1.52)
     assert value(found, "dam_forecasts_judged") == 30
@@ -56,19 +57,33 @@ def test_pipeline_gauges_come_from_the_summary_file(summary_file):
 def test_missing_summary_is_reported_not_crashed(summary_file):
     found = read_metrics()
     assert value(found, "dam_monitoring_summary_present") == 0
+    assert value(found, "dam_model_present") == 0
     assert not any(name == "dam_live_mae" for name, _ in found)
 
 
-def test_broken_summary_file_does_not_break_metrics(summary_file):
+def test_broken_summary_file_is_reported_without_breaking_scrape(summary_file):
     summary_file.write_text("{not json")
-    assert value(read_metrics(), "dam_monitoring_summary_present") == 0
+    found = read_metrics()
+    assert value(found, "dam_monitoring_summary_present") == 0
+    assert value(found, "dam_model_present") == 0
+
+
+def test_malformed_optional_values_do_not_break_scrape(summary_file):
+    summary_file.write_text(json.dumps({"data_last_day": "not-a-date", "checked_at": "not-a-time", "live_mae": "nan",
+                                        "price_level": {"ratio": "inf", "shifted": True}}))
+    found = read_metrics()
+    assert value(found, "dam_monitoring_summary_present") == 1
+    assert not any(name in {"dam_data_last_day_age_days", "dam_monitoring_last_check_age_hours", "dam_live_mae", "dam_price_level_ratio"}
+                   for name, _ in found)
 
 
 def test_model_age_is_reported_when_the_file_exists(summary_file, tmp_path, monkeypatch):
     model = tmp_path / "best_daily.joblib"
     model.write_bytes(b"x")
     monkeypatch.setattr(metrics, "MODEL_FILE", model)
-    assert value(read_metrics(), "dam_model_age_days") == pytest.approx(0, abs=0.01)
+    found = read_metrics()
+    assert value(found, "dam_model_present") == 1
+    assert value(found, "dam_model_age_days") == pytest.approx(0, abs=0.01)
 
 
 def test_requests_are_counted_with_the_route_template_and_status(summary_file):

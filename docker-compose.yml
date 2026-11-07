@@ -2,12 +2,14 @@
 #     docker compose up --build
 # Start the site AND monitoring (Prometheus + Grafana):
 #     docker compose --profile monitoring up --build
+# Set GRAFANA_ADMIN_PASSWORD in your shell before running Compose.
+# Published services bind to loopback only; do not expose them directly to the Internet.
 #
-#   Website   http://localhost:5173
-#   API docs  http://localhost:8000/docs
-#   Metrics   http://localhost:8000/metrics         (what Prometheus reads)
-#   Prometheus http://localhost:9090                (alerts: /alerts)
-#   Grafana   http://localhost:3000                 (login: admin / admin, dashboard is already there)
+#   Website    http://localhost:5173
+#   API docs   http://localhost:8000/docs
+#   Metrics    http://localhost:8000/metrics
+#   Prometheus http://localhost:9090 (alerts: /alerts; no authentication)
+#   Grafana    http://localhost:3000 (user: admin; password: GRAFANA_ADMIN_PASSWORD)
 #
 # MySQL is NOT started here: the containers connect to the MySQL already running on your laptop
 # (it holds your data). The address for that comes from .env.docker (see README_DOCKER.md).
@@ -21,7 +23,7 @@ services:
       MLFLOW_TRACKING_URI: sqlite:////app/mlflow.db
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./data:/app/data            # rolling_compare.csv, forecasts, accuracy_summary.json
       - ./models:/app/models        # best_daily.joblib
@@ -37,13 +39,13 @@ services:
         VITE_API_URL: http://localhost:8000
     container_name: power-web
     ports:
-      - "5173:80"
+      - "127.0.0.1:5173:80"
     depends_on:
       backend:
         condition: service_healthy
     restart: unless-stopped
 
-  # ---- monitoring: only starts with  --profile monitoring  (it uses extra memory) ----
+  # Monitoring ports are loopback-only. Prometheus itself has no authentication.
   prometheus:
     image: prom/prometheus:v2.55.1
     container_name: power-prometheus
@@ -52,7 +54,7 @@ services:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=30d
     ports:
-      - "9090:9090"
+      - "127.0.0.1:9090:9090"
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/prometheus/rules.yml:/etc/prometheus/rules.yml:ro
@@ -67,11 +69,11 @@ services:
     profiles: ["monitoring"]
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin      # local use only: change it before putting this on a server
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD before starting Compose}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/power_price.json
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
